@@ -1,318 +1,258 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Ay Mi Gatito Miau Miau — 3D Cat Dance</title>
-    <style>
-      :root { color-scheme: dark; }
-      html, body {
-        margin: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        font-family: "Trebuchet MS", system-ui, sans-serif;
-        background: radial-gradient(circle at top, #23153d, #09080e 65%);
-      }
-      #overlay {
-        position: fixed;
-        top: 14px;
-        left: 50%;
-        transform: translateX(-50%);
-        text-align: center;
-        color: #ffe8ff;
-        pointer-events: none;
-        text-shadow: 0 0 12px rgba(255, 155, 255, 0.65);
-      }
-      #overlay h1 {
-        margin: 0;
-        font-size: clamp(1.2rem, 3vw, 2.4rem);
-        letter-spacing: 0.08em;
-      }
-      #overlay p {
-        margin: 0.35rem 0 0;
-        opacity: 0.82;
-        font-size: clamp(0.8rem, 1.5vw, 1rem);
-      }
-      #hint {
-        position: fixed;
-        bottom: 10px;
-        width: 100%;
-        text-align: center;
-        color: #d6d0ff;
-        opacity: 0.66;
-        font-size: 0.85rem;
-        pointer-events: none;
-      }
-      canvas { display: block; }
-    </style>
-  </head>
-  <body>
-    <div id="overlay">
-      <h1>AY MI GATITO • MIAU MIAU</h1>
-      <p>3 dancing cats in 3D</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ay Mi Gatito Miau Miau — Dancing Cats</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: radial-gradient(circle at 50% 20%, #2f1c58 0%, #120c21 45%, #09070f 100%);
+      color: #fff;
+    }
+
+    .hud {
+      position: fixed;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      z-index: 5;
+      text-shadow: 0 0 10px rgba(255, 110, 255, .7);
+    }
+    .hud h1 { margin: 0; font-size: clamp(1rem, 2.8vw, 2rem); letter-spacing: .08em; }
+    .hud p { margin: .25rem 0 0; opacity: .9; font-size: clamp(.75rem, 1.5vw, .95rem); }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      perspective: 900px;
+      display: grid;
+      place-items: center;
+    }
+
+    .world {
+      width: min(95vw, 1200px);
+      height: min(85vh, 700px);
+      position: relative;
+      transform-style: preserve-3d;
+      animation: cam 8s ease-in-out infinite;
+    }
+
+    .stage {
+      position: absolute;
+      left: 50%;
+      top: 68%;
+      width: 620px;
+      height: 200px;
+      transform: translate(-50%, -50%) rotateX(78deg);
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 45%, #402063 0 25%, #231637 45%, #110c1c 75%);
+      box-shadow: 0 0 0 3px #ff6ef7, 0 0 30px #ff6ef7, inset 0 0 35px rgba(255,255,255,.2);
+    }
+
+    .cat {
+      position: absolute;
+      left: 50%;
+      top: 51%;
+      transform-style: preserve-3d;
+      transform: translate3d(var(--x), 0, var(--z));
+      animation: bounce 1.2s ease-in-out infinite;
+      animation-delay: var(--d);
+      filter: drop-shadow(0 10px 15px rgba(0,0,0,.45));
+    }
+
+    .body {
+      width: 82px;
+      height: 115px;
+      border-radius: 45px;
+      position: absolute;
+      left: -41px;
+      top: -95px;
+      background: var(--fur);
+      transform: translateZ(5px);
+    }
+
+    .head {
+      width: 92px;
+      height: 85px;
+      border-radius: 48px;
+      position: absolute;
+      left: -46px;
+      top: -165px;
+      background: var(--fur);
+      transform-origin: 50% 75%;
+      animation: head 1.2s ease-in-out infinite;
+      animation-delay: var(--d);
+    }
+
+    .ear {
+      position: absolute;
+      width: 28px;
+      height: 36px;
+      background: var(--fur);
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+      top: -25px;
+    }
+    .ear.left { left: 8px; transform: rotate(-8deg); }
+    .ear.right { right: 8px; transform: rotate(8deg); }
+
+    .eye {
+      position: absolute;
+      top: 34px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #67ffe4;
+      box-shadow: 0 0 10px #67ffe4;
+    }
+    .eye.left { left: 24px; }
+    .eye.right { right: 24px; }
+
+    .nose {
+      position: absolute;
+      left: 50%;
+      top: 46px;
+      width: 11px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff9dc0;
+      transform: translateX(-50%);
+    }
+
+    .limb {
+      position: absolute;
+      width: 18px;
+      height: 62px;
+      border-radius: 12px;
+      background: var(--fur);
+      transform-origin: 50% 8px;
+    }
+    .arm.left { left: -55px; top: -78px; animation: armL 1.2s ease-in-out infinite; animation-delay: var(--d); }
+    .arm.right { left: 37px; top: -78px; animation: armR 1.2s ease-in-out infinite; animation-delay: var(--d); }
+    .leg.left { left: -27px; top: 5px; animation: legL 1.2s ease-in-out infinite; animation-delay: var(--d); }
+    .leg.right { left: 9px; top: 5px; animation: legR 1.2s ease-in-out infinite; animation-delay: var(--d); }
+
+    .tail {
+      position: absolute;
+      width: 16px;
+      height: 90px;
+      border-radius: 12px;
+      background: #3a2a46;
+      left: 34px;
+      top: -40px;
+      transform-origin: 50% 12px;
+      animation: tail 1.2s ease-in-out infinite;
+      animation-delay: var(--d);
+    }
+
+    .spark {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: hsl(var(--h), 95%, 70%);
+      left: var(--sx);
+      top: var(--sy);
+      animation: float var(--t) linear infinite;
+      opacity: .8;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translate3d(var(--x), 0px, var(--z)) rotateY(-8deg); }
+      50% { transform: translate3d(var(--x), -35px, var(--z)) rotateY(8deg); }
+    }
+    @keyframes head { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+    @keyframes armL { 0%,100% { transform: rotate(-50deg); } 50% { transform: rotate(45deg); } }
+    @keyframes armR { 0%,100% { transform: rotate(50deg); } 50% { transform: rotate(-45deg); } }
+    @keyframes legL { 0%,100% { transform: rotate(12deg); } 50% { transform: rotate(-18deg); } }
+    @keyframes legR { 0%,100% { transform: rotate(-12deg); } 50% { transform: rotate(18deg); } }
+    @keyframes tail { 0%,100% { transform: rotate(22deg); } 50% { transform: rotate(-22deg); } }
+    @keyframes cam { 0%,100% { transform: rotateX(14deg) rotateY(-5deg); } 50% { transform: rotateX(10deg) rotateY(5deg); } }
+    @keyframes float {
+      0% { transform: translateY(0) scale(.8); opacity: 0; }
+      20%,80% { opacity: .9; }
+      100% { transform: translateY(-160px) scale(1.2); opacity: 0; }
+    }
+
+    .help {
+      position: fixed;
+      bottom: 8px;
+      width: 100%;
+      text-align: center;
+      opacity: .75;
+      font-size: .82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <h1>AY MI GATITO • MIAU MIAU</h1>
+    <p>Now visible instantly: 3 dancing cats 🎵</p>
+  </div>
+
+  <div class="scene">
+    <div class="world" id="world">
+      <div class="stage"></div>
+
+      <div class="cat" style="--x:-190px; --z:-30px; --d:0s; --fur:#ffb981;">
+        <div class="tail"></div>
+        <div class="body"></div>
+        <div class="head">
+          <div class="ear left"></div><div class="ear right"></div>
+          <div class="eye left"></div><div class="eye right"></div>
+          <div class="nose"></div>
+        </div>
+        <div class="limb arm left"></div><div class="limb arm right"></div>
+        <div class="limb leg left"></div><div class="limb leg right"></div>
+      </div>
+
+      <div class="cat" style="--x:0px; --z:0px; --d:.2s; --fur:#fff1dd;">
+        <div class="tail"></div>
+        <div class="body"></div>
+        <div class="head">
+          <div class="ear left"></div><div class="ear right"></div>
+          <div class="eye left"></div><div class="eye right"></div>
+          <div class="nose"></div>
+        </div>
+        <div class="limb arm left"></div><div class="limb arm right"></div>
+        <div class="limb leg left"></div><div class="limb leg right"></div>
+      </div>
+
+      <div class="cat" style="--x:190px; --z:-20px; --d:.4s; --fur:#a9acff;">
+        <div class="tail"></div>
+        <div class="body"></div>
+        <div class="head">
+          <div class="ear left"></div><div class="ear right"></div>
+          <div class="eye left"></div><div class="eye right"></div>
+          <div class="nose"></div>
+        </div>
+        <div class="limb arm left"></div><div class="limb arm right"></div>
+        <div class="limb leg left"></div><div class="limb leg right"></div>
+      </div>
     </div>
-    <div id="hint">Tip: drag to rotate • scroll to zoom</div>
+  </div>
 
-    <script type="module">
-      import * as THREE from "https://unpkg.com/three@0.162.0/build/three.module.js";
-      import { OrbitControls } from "https://unpkg.com/three@0.162.0/examples/jsm/controls/OrbitControls.js";
+  <div class="help">Open with Live Server → it runs with no external libraries.</div>
 
-      const scene = new THREE.Scene();
-      scene.fog = new THREE.Fog(0x0c0b16, 11, 25);
-
-      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
-      camera.position.set(0, 4, 12);
-
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      document.body.appendChild(renderer.domElement);
-
-      const controls = new OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-      controls.target.set(0, 2.3, 0);
-      controls.minDistance = 6;
-      controls.maxDistance = 20;
-      controls.maxPolarAngle = Math.PI * 0.48;
-
-      const hemi = new THREE.HemisphereLight(0xffccff, 0x151523, 0.75);
-      scene.add(hemi);
-
-      const spot = new THREE.SpotLight(0xff8ee8, 1.4, 32, Math.PI / 6, 0.35, 1);
-      spot.position.set(0, 10, 5);
-      spot.target.position.set(0, 1, 0);
-      scene.add(spot, spot.target);
-
-      const rimLeft = new THREE.PointLight(0x6dd4ff, 0.6, 25);
-      rimLeft.position.set(-7, 4, -3);
-      scene.add(rimLeft);
-
-      const rimRight = new THREE.PointLight(0xff8e8e, 0.6, 25);
-      rimRight.position.set(7, 4, -3);
-      scene.add(rimRight);
-
-      const stage = new THREE.Mesh(
-        new THREE.CylinderGeometry(8, 8.8, 0.7, 48),
-        new THREE.MeshStandardMaterial({
-          color: 0x191626,
-          metalness: 0.25,
-          roughness: 0.35,
-          emissive: 0x1a1432,
-          emissiveIntensity: 0.65,
-        })
-      );
-      stage.position.y = -0.35;
-      scene.add(stage);
-
-      const stageEdge = new THREE.Mesh(
-        new THREE.TorusGeometry(8.02, 0.12, 12, 120),
-        new THREE.MeshBasicMaterial({ color: 0xff73f0 })
-      );
-      stageEdge.rotation.x = Math.PI / 2;
-      stageEdge.position.y = 0.02;
-      scene.add(stageEdge);
-
-      function createCat(color = 0xf5b66d) {
-        const cat = new THREE.Group();
-
-        const bodyMat = new THREE.MeshStandardMaterial({
-          color,
-          roughness: 0.6,
-          metalness: 0.06,
-        });
-
-        const darkMat = new THREE.MeshStandardMaterial({ color: 0x2d2038, roughness: 0.7 });
-        const eyeMat = new THREE.MeshStandardMaterial({
-          color: 0x00ffc8,
-          emissive: 0x00ffc8,
-          emissiveIntensity: 1.1,
-          roughness: 0.2,
-        });
-
-        const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.72, 1.45, 7, 12), bodyMat);
-        torso.position.y = 1.55;
-        cat.add(torso);
-
-        const headPivot = new THREE.Group();
-        headPivot.position.set(0, 3.02, 0.07);
-        cat.add(headPivot);
-
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.72, 24, 24), bodyMat);
-        headPivot.add(head);
-
-        const earGeo = new THREE.ConeGeometry(0.26, 0.48, 4);
-        const leftEar = new THREE.Mesh(earGeo, bodyMat);
-        leftEar.position.set(-0.36, 0.56, -0.02);
-        leftEar.rotation.set(0.05, 0.18, -0.12);
-        head.add(leftEar);
-
-        const rightEar = leftEar.clone();
-        rightEar.position.x = 0.36;
-        rightEar.rotation.z = 0.12;
-        head.add(rightEar);
-
-        const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffe7df }));
-        muzzle.position.set(0, -0.08, 0.58);
-        muzzle.scale.set(1.5, 0.9, 0.95);
-        head.add(muzzle);
-
-        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshStandardMaterial({ color: 0xff98af }));
-        nose.position.set(0, 0.02, 0.83);
-        head.add(nose);
-
-        const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), eyeMat);
-        leftEye.position.set(-0.2, 0.08, 0.63);
-        head.add(leftEye);
-
-        const rightEye = leftEye.clone();
-        rightEye.position.x = 0.2;
-        head.add(rightEye);
-
-        const leftArmPivot = new THREE.Group();
-        leftArmPivot.position.set(-0.64, 2.28, 0);
-        cat.add(leftArmPivot);
-
-        const rightArmPivot = new THREE.Group();
-        rightArmPivot.position.set(0.64, 2.28, 0);
-        cat.add(rightArmPivot);
-
-        const armGeo = new THREE.CapsuleGeometry(0.14, 0.78, 5, 10);
-        const leftArm = new THREE.Mesh(armGeo, bodyMat);
-        leftArm.position.y = -0.52;
-        leftArmPivot.add(leftArm);
-
-        const rightArm = leftArm.clone();
-        rightArmPivot.add(rightArm);
-
-        const leftLegPivot = new THREE.Group();
-        leftLegPivot.position.set(-0.3, 0.75, 0.03);
-        cat.add(leftLegPivot);
-
-        const rightLegPivot = new THREE.Group();
-        rightLegPivot.position.set(0.3, 0.75, 0.03);
-        cat.add(rightLegPivot);
-
-        const legGeo = new THREE.CapsuleGeometry(0.17, 0.9, 5, 10);
-        const leftLeg = new THREE.Mesh(legGeo, bodyMat);
-        leftLeg.position.y = -0.56;
-        leftLegPivot.add(leftLeg);
-
-        const rightLeg = leftLeg.clone();
-        rightLegPivot.add(rightLeg);
-
-        const tailPivot = new THREE.Group();
-        tailPivot.position.set(0, 1.25, -0.63);
-        cat.add(tailPivot);
-
-        const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 1.25, 4, 10), darkMat);
-        tail.rotation.x = 0.84;
-        tail.position.set(0, 0.34, -0.62);
-        tailPivot.add(tail);
-
-        cat.userData = {
-          headPivot,
-          leftArmPivot,
-          rightArmPivot,
-          leftLegPivot,
-          rightLegPivot,
-          tailPivot,
-        };
-
-        return cat;
-      }
-
-      const palette = [0xffb77d, 0xfff2e5, 0x9a9dff];
-      const cats = palette.map((color, index) => {
-        const cat = createCat(color);
-        cat.position.x = (index - 1) * 2.9;
-        scene.add(cat);
-        return cat;
-      });
-
-      const glowBalls = [];
-      for (let i = 0; i < 32; i += 1) {
-        const orb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.06 + Math.random() * 0.09, 10, 10),
-          new THREE.MeshBasicMaterial({
-            color: new THREE.Color().setHSL(Math.random(), 0.8, 0.65),
-            transparent: true,
-            opacity: 0.8,
-          })
-        );
-        orb.position.set((Math.random() - 0.5) * 14, 0.5 + Math.random() * 5.5, (Math.random() - 0.5) * 14);
-        orb.userData = { speed: 0.2 + Math.random() * 0.45, phase: Math.random() * Math.PI * 2 };
-        glowBalls.push(orb);
-        scene.add(orb);
-      }
-
-      const clock = new THREE.Clock();
-
-      function animate() {
-        const t = clock.getElapsedTime();
-        const beat = t * 4.2;
-
-        cats.forEach((cat, i) => {
-          const offset = i * 0.6;
-          const dance = beat + offset;
-          const sway = Math.sin(dance) * 0.32;
-          const bounce = Math.abs(Math.sin(dance * 0.5)) * 0.65;
-          const twist = Math.sin(dance * 0.7) * 0.24;
-
-          cat.position.y = bounce;
-          cat.rotation.y = twist;
-          cat.rotation.z = Math.sin(dance * 0.5) * 0.05;
-
-          const {
-            headPivot,
-            leftArmPivot,
-            rightArmPivot,
-            leftLegPivot,
-            rightLegPivot,
-            tailPivot,
-          } = cat.userData;
-
-          headPivot.rotation.y = sway * 0.7;
-          headPivot.rotation.x = Math.sin(dance * 2) * 0.12;
-
-          leftArmPivot.rotation.z = Math.sin(dance * 1.9) * 1.06 - 0.25;
-          rightArmPivot.rotation.z = -Math.sin(dance * 1.9) * 1.06 + 0.25;
-          leftArmPivot.rotation.x = Math.cos(dance * 1.2) * 0.2;
-          rightArmPivot.rotation.x = -Math.cos(dance * 1.2) * 0.2;
-
-          leftLegPivot.rotation.x = Math.sin(dance * 1.2) * 0.66 - 0.18;
-          rightLegPivot.rotation.x = -Math.sin(dance * 1.2) * 0.66 - 0.18;
-
-          tailPivot.rotation.y = Math.sin(dance * 1.3) * 0.6;
-          tailPivot.rotation.x = Math.cos(dance * 1.4) * 0.14;
-        });
-
-        glowBalls.forEach((orb, i) => {
-          const { speed, phase } = orb.userData;
-          orb.position.y += Math.sin(t * speed + phase) * 0.0035;
-          orb.position.x += Math.cos(t * speed * 0.5 + i) * 0.0015;
-          orb.material.opacity = 0.35 + (Math.sin(t * 2 + phase) + 1) * 0.3;
-        });
-
-        stageEdge.material.color.setHSL((t * 0.08) % 1, 0.9, 0.64);
-
-        const orbit = Math.sin(t * 0.3) * 0.35;
-        camera.position.x = Math.sin(orbit) * 1.7;
-        camera.position.z = 12 - Math.abs(Math.sin(t * 0.22)) * 1.2;
-
-        controls.update();
-        renderer.render(scene, camera);
-        requestAnimationFrame(animate);
-      }
-
-      animate();
-
-      window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-    </script>
-  </body>
+  <script>
+    const world = document.getElementById('world');
+    for (let i = 0; i < 36; i++) {
+      const s = document.createElement('span');
+      s.className = 'spark';
+      s.style.setProperty('--sx', `${Math.random() * 100}%`);
+      s.style.setProperty('--sy', `${55 + Math.random() * 38}%`);
+      s.style.setProperty('--h', `${Math.floor(Math.random() * 360)}`);
+      s.style.setProperty('--t', `${2.2 + Math.random() * 2.2}s`);
+      s.style.animationDelay = `${-Math.random() * 4}s`;
+      world.appendChild(s);
+    }
+  </script>
+</body>
 </html>
